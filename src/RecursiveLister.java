@@ -2,11 +2,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 
 public class RecursiveLister extends JFrame
 {
@@ -15,8 +10,6 @@ public class RecursiveLister extends JFrame
     JTextArea displayTA;
     JScrollPane scroller;
     JLabel titleLbl;
-    int spacing = 0;
-    final int REVERSE_INDENT = 1;
 
     public RecursiveLister()
     {
@@ -55,10 +48,8 @@ public class RecursiveLister extends JFrame
         ctrlPnl = new JPanel();
         listBtn = new JButton("List Files");
         listBtn.addActionListener((ActionEvent ae) -> {
-            //Pick directory
             displayTA.setText("");
             pickDirectory();
-            //Within ^: Check for all files
         });
         quitBtn = new JButton("Quit");
         quitBtn.addActionListener((ActionEvent ae) -> {
@@ -85,62 +76,21 @@ public class RecursiveLister extends JFrame
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION)
         {
             selectedFile = chooser.getSelectedFile();
-            String filePath = selectedFile.toString();
-            Path dirPath = Paths.get(filePath);
-
-            String dirName = dirPath.getFileName().toString();
-            displayTA.append(dirName + "\n");
-            checkDirectory(dirPath);
+            listFiles(selectedFile, 0);
         }
     }
 
-    public void checkDirectory(Path dirPath)
+    public void listFiles(File file, int indent)
     {
-        if (checkForFiles(dirPath))
+        String spacing = " ".repeat(indent * 5);
+        displayTA.append(spacing + "> " + file.getName() + "\n");
+        if (file.isDirectory())
         {
-            try (DirectoryStream<Path> stream = Files.newDirectoryStream(dirPath))
+            for (File f : file.listFiles())
             {
-                stream.forEach(path -> {
-                    String pathName = path.getFileName().toString();
-                    displayTA.append("-> " + pathName + "\n");
-                    checkDirectory(path);
-                });
-            }
-            catch (IOException e)
-            {
-                e.printStackTrace();
-            }
-            spacing = spacing - REVERSE_INDENT;
-        }
-    }
-
-    public boolean checkForFiles(Path path)
-    {
-        boolean fileFlag = false;
-        if (Files.isDirectory(path))
-        {
-            try (DirectoryStream<Path> stream = Files.newDirectoryStream(path))
-            {
-                fileFlag = stream.iterator().hasNext();
-                spacing++;
-                for (int i = 0; i < spacing; i++)
-                {
-                    displayTA.append("   ");
-                }
-            }
-            catch (IOException e)
-            {
-                e.printStackTrace();
+                listFiles(f, indent + 1);
             }
         }
-        else
-        {
-            for (int i = 0; i < spacing; i++)
-            {
-                displayTA.append("   ");
-            }
-        }
-        return fileFlag;
     }
 
     public static void main(String[] args)
